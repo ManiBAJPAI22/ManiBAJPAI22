@@ -3,7 +3,7 @@
 </p>
 <p align="center"><sub><i>Katsushika Hokusai, &ldquo;Fine Wind, Clear Morning&rdquo; (c. 1831) &middot; public domain</i></sub></p>
 
-# Mani Bajpai
+# Mani R. Bajpai
 
 **I work on the reliability layer: the part of a system that is expensive to get wrong.** By day that is payments and settlement. In open source it is how large-scale LLM inference is routed, scaled, and kept healthy on Kubernetes. I go looking for the bugs that actually bite, reproduce them on a real cluster, and land the fix in the project that owns it.
 
