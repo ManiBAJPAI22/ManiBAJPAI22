@@ -7,7 +7,7 @@
 
 **I work on the reliability layer: the part of a system that is expensive to get wrong.** By day that is payments and settlement. In open source it is how large-scale LLM inference is routed, scaled, and kept healthy on Kubernetes. I go looking for the bugs that actually bite, reproduce them on a real cluster, and land the fix in the project that owns it.
 
-**vLLM AIBrix:** 6 pull requests merged &middot; 8 bugs reproduced and accepted by the maintainers, 3 of them flagged P1 &middot; 3 more fixes in review.
+**vLLM AIBrix:** 7 pull requests merged &middot; 8 bugs reproduced and accepted by the maintainers, 3 of them flagged P1 &middot; 1 more fix in review.
 
 <p>
   <a href="https://www.linkedin.com/in/manibajpai/">LinkedIn</a>&nbsp; &middot; &nbsp;<a href="https://x.com/mBinCrypto">X / Twitter</a>&nbsp; &middot; &nbsp;<a href="mailto:manicode22@gmail.com">Email</a>
@@ -37,13 +37,15 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 [#3571](https://github.com/vllm-project/aibrix/issues/3571), fixed in [#3578](https://github.com/vllm-project/aibrix/pull/3578) (merged), rated **P1**. With draining configured, the rollout's delete budget counted a draining pod as Ready, so marking one never spent the budget and the next pass began with a full budget again; each pass could also pick a different pod. On a four-replica role with the default budget (`maxUnavailable` resolves to 1), three of the four pods drained at once for two minutes, leaving a single routable pod while the RoleSet and StormService still reported Ready. The fix holds drains within `maxUnavailable` and prefers the pod that is already draining.
 
+### An autoscaler stopped scaling at the exact moment a pod became unreachable
+
+[#3585](https://github.com/vllm-project/aibrix/issues/3585), fixed in [#3593](https://github.com/vllm-project/aibrix/pull/3593) (merged), rated **P1**. The PodAutoscaler scraped every matched pod one after another under a single ten-second reconcile budget, with no readiness filter and an HTTP client that retries with backoff. A single blackholed or hung pod could burn the whole budget before any healthy pod was read, so the pass collected no metrics and applied no scaling, precisely during the scale-ups and incidents when scaling matters most. The fix scrapes ready pods concurrently under a shorter collection deadline, so the healthy pods are always read, and holds scale-down only when a ready pod's sample is genuinely dropped rather than merely answered with an error. I reproduced it on a kind cluster with healthy pods beside blackholed ones: on `main` the collector spent the full budget and read as few as zero of six healthy pods per pass, while the fixed build read all six every pass and kept scaling. The change was reviewed as AI-assisted, so I attached the cluster measurements before it was merged.
+
 ---
 
 ## In review now
 
-- **PodAutoscaler starvation** ([#3585](https://github.com/vllm-project/aibrix/issues/3585) to [#3593](https://github.com/vllm-project/aibrix/pull/3593), **P1**). The reconcile scrapes every matched pod serially under one 10-second budget, so a single blackholed pod can burn the whole budget and the pass applies no scaling, precisely during the scale-ups and incidents when scaling matters most. The fix scrapes ready pods concurrently under a sub-deadline and holds scale-down when a healthy pod's sample is dropped.
 - **RoleSet stale-role sweep** ([#3587](https://github.com/vllm-project/aibrix/issues/3587) to [#3596](https://github.com/vllm-project/aibrix/pull/3596)). Removing a role from a StormService on the in-place path leaves the old role's pods running until the whole service is deleted. The fix sweeps the pods and PodSets whose role is no longer in the spec, through the same drain path as scale-in.
-- **Prefixed-install webhook resolution** ([#3565](https://github.com/vllm-project/aibrix/issues/3565) to [#3570](https://github.com/vllm-project/aibrix/pull/3570)). A standalone overlay with a name prefix crash-loops because the certificate code hardcodes the default object names; the fix lets the manager resolve its webhook objects by flag.
 
 ---
 
@@ -57,7 +59,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 ---
 
 <details>
-<summary><b>All AIBrix work: 6 merged, 3 in review, 8 accepted bugs</b></summary>
+<summary><b>All AIBrix work: 7 merged, 1 in review, 8 accepted bugs</b></summary>
 
 <br/>
 
@@ -80,15 +82,15 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 | Issue | Summary | Priority | Status |
 | --- | --- | --- | --- |
 | [#3584](https://github.com/vllm-project/aibrix/issues/3584) | Gateway buffers the entire non-streamed response with no size limit | P1 | Fixed |
-| [#3585](https://github.com/vllm-project/aibrix/issues/3585) | PodAutoscaler reconcile starved by unreachable pods, so scaling is skipped | P1 | Fix in review |
+| [#3585](https://github.com/vllm-project/aibrix/issues/3585) | PodAutoscaler reconcile starved by unreachable pods, so scaling is skipped | P1 | Fixed |
 | [#3571](https://github.com/vllm-project/aibrix/issues/3571) | A rollout drains more pods than `maxUnavailable` allows | P1 | Fixed |
 | [#3586](https://github.com/vllm-project/aibrix/issues/3586) | Client `traceparent` reused as the gateway request id, colliding PD load-accounting | P2 | Fixed |
 | [#3572](https://github.com/vllm-project/aibrix/issues/3572) | A rollout's drain mark survives a rollback | P2 | Fixed |
 | [#3587](https://github.com/vllm-project/aibrix/issues/3587) | Removing a role (Pooled / InPlaceUpdate) leaks the old role's pods | P2 | Fix in review |
-| [#3565](https://github.com/vllm-project/aibrix/issues/3565) | Standalone model-adapter overlay crash-loops on a renamed webhook | P2 | Fix in review |
-| [#3566](https://github.com/vllm-project/aibrix/issues/3566) | Standalone overlays route to each other's pods via a shared selector | P2 | Accepted |
+| [#3565](https://github.com/vllm-project/aibrix/issues/3565) | Standalone model-adapter overlay crash-loops on a renamed webhook | P2 | Reported |
+| [#3566](https://github.com/vllm-project/aibrix/issues/3566) | Standalone overlays route to each other's pods via a shared selector | P2 | Reported |
 
-<sub>Priority suggested by an AIBrix maintainer at triage. <b>Fixed</b> = fix merged; <b>Fix in review</b> = fix PR open and under maintainer review; <b>Accepted</b> = carries the project's <code>triage/accepted</code> label.</sub>
+<sub>Priority suggested by an AIBrix maintainer at triage. <b>Fixed</b> = fix merged; <b>Fix in review</b> = fix PR open and under maintainer review; <b>Reported</b> = reproduced and filed.</sub>
 
 </details>
 
