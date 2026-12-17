@@ -97,6 +97,21 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 </details>
 
 <details>
+<summary><b>vLLM semantic-router work</b></summary>
+
+<br/>
+
+**Pull requests** (badges track live state)
+
+| Pull request | State |
+| --- | --- |
+| [#9236](https://github.com/vllm-project/semantic-router/pull/9236): stop a response-cache hit re-charging the session and refreshing provider affinity | ![](https://img.shields.io/github/pulls/detail/state/vllm-project/semantic-router/9236?style=flat-square&label=) |
+
+<sub>Fixes the maintainer-accepted issue [#9189](https://github.com/vllm-project/semantic-router/issues/9189) (<code>wg/mom-routing</code>), with a behavioral test for each half that fails on the unfixed code and passes with the fix.</sub>
+
+</details>
+
+<details>
 <summary><b>Other open source</b></summary>
 
 <br/>
