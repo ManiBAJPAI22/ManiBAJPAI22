@@ -101,7 +101,6 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 <br/>
 
-- **Kleros** ([kleros-v2#2104](https://github.com/kleros/kleros-v2/pull/2104)): loading and error states for a court view, with a hardened price fetch.
 - **llm-d-router** ([#4626](https://github.com/llm-d/llm-d-router/issues/4626)): a flow-control bug where a late scale-to-zero makes the router shed a queued request as a TTL timeout (429) instead of no-endpoints (503), and about a budget early. Filed with a deterministic reproduction, awaiting triage.
 
 </details>
