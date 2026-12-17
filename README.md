@@ -8,6 +8,7 @@
 **I work on the reliability layer: the part of a system that is expensive to get wrong.** By day that is payments and settlement. In open source it is how large-scale LLM inference is routed, scaled, and kept healthy on Kubernetes. I go looking for the bugs that actually bite, reproduce them on a real cluster, and land the fix in the project that owns it.
 
 **vLLM AIBrix:** 7 pull requests merged &middot; 8 bugs reproduced and accepted by the maintainers, 3 of them flagged P1 &middot; 1 more fix in review.
+**vLLM semantic-router:** a fix in review ([#9236](https://github.com/vllm-project/semantic-router/pull/9236)) for session accounting on response-cache hits, with before-and-after tests that fail on the unfixed code.
 
 <p>
   <a href="https://www.linkedin.com/in/manibajpai/">LinkedIn</a>&nbsp; &middot; &nbsp;<a href="https://x.com/mBinCrypto">X / Twitter</a>&nbsp; &middot; &nbsp;<a href="mailto:manicode22@gmail.com">Email</a>
@@ -45,6 +46,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 ## In review now
 
+- **semantic-router response-cache accounting** ([#9189](https://github.com/vllm-project/semantic-router/issues/9189) to [#9236](https://github.com/vllm-project/semantic-router/pull/9236)). On a response-cache hit the router re-charged the routing session with the cached call's original cost and refreshed provider cache affinity toward a model that only answered from cache, biasing later model selection. The fix records the hit as cost-neutral and leaves affinity on the last real call. Each half ships with a behavioral test that fails on the unfixed code and passes with the fix.
 - **RoleSet stale-role sweep** ([#3587](https://github.com/vllm-project/aibrix/issues/3587) to [#3596](https://github.com/vllm-project/aibrix/pull/3596)). Removing a role from a StormService on the in-place path leaves the old role's pods running until the whole service is deleted. The fix sweeps the pods and PodSets whose role is no longer in the spec, through the same drain path as scale-in.
 
 ---
