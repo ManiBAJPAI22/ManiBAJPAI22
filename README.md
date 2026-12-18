@@ -46,7 +46,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 ## In review now
 
-- **semantic-router response-cache accounting** ([#9189](https://github.com/vllm-project/semantic-router/issues/9189) to [#9236](https://github.com/vllm-project/semantic-router/pull/9236)). On a response-cache hit the router re-charged the routing session with the cached call's original cost and refreshed provider cache affinity toward a model that only answered from cache, biasing later model selection. The fix records the hit as cost-neutral and leaves affinity on the last real call. Each half ships with a behavioral test that fails on the unfixed code and passes with the fix.
+- **semantic-router response-cache accounting** ([#9189](https://github.com/vllm-project/semantic-router/issues/9189), reported by [Peterren](https://github.com/Peterren), with my fix in [#9236](https://github.com/vllm-project/semantic-router/pull/9236)). On a response-cache hit the router re-charged the routing session with the cached call's original cost and refreshed provider cache affinity toward a model that only answered from cache, biasing later model selection. The fix records the hit as cost-neutral and leaves affinity on the last real call. Each half ships with a behavioral test that fails on the unfixed code and passes with the fix.
 - **RoleSet stale-role sweep** ([#3587](https://github.com/vllm-project/aibrix/issues/3587) to [#3596](https://github.com/vllm-project/aibrix/pull/3596)). Removing a role from a StormService on the in-place path leaves the old role's pods running until the whole service is deleted. The fix sweeps the pods and PodSets whose role is no longer in the spec, through the same drain path as scale-in.
 
 ---
@@ -96,7 +96,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 </details>
 
 <details>
-<summary><b>vLLM semantic-router work: 3 accepted bug reports</b></summary>
+<summary><b>vLLM semantic-router work: 2 accepted bug reports</b></summary>
 
 <br/>
 
@@ -110,7 +110,6 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 | Issue | Summary | Linked fix PRs |
 | --- | --- | --- |
-| [#9189](https://github.com/vllm-project/semantic-router/issues/9189) | A response-cache hit adds the original provider charge to the session again and refreshes provider affinity. | [#9236](https://github.com/vllm-project/semantic-router/pull/9236) |
 | [#9251](https://github.com/vllm-project/semantic-router/issues/9251) | Two-pass structured output drops provider-reported charges from the combined response. | [#9281](https://github.com/vllm-project/semantic-router/pull/9281) |
 | [#9252](https://github.com/vllm-project/semantic-router/issues/9252) | The CLI rejects a `+3s` provider timeout that the Go router accepts. | [#9275](https://github.com/vllm-project/semantic-router/pull/9275), [#9280](https://github.com/vllm-project/semantic-router/pull/9280) |
 
