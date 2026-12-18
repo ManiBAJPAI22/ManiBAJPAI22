@@ -96,7 +96,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 </details>
 
 <details>
-<summary><b>vLLM semantic-router work</b></summary>
+<summary><b>vLLM semantic-router work: 3 accepted bug reports</b></summary>
 
 <br/>
 
@@ -106,7 +106,13 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 | --- | --- |
 | [#9236](https://github.com/vllm-project/semantic-router/pull/9236): stop a response-cache hit re-charging the session and refreshing provider affinity | ![](https://img.shields.io/github/pulls/detail/state/vllm-project/semantic-router/9236?style=flat-square&label=) |
 
-<sub>Fixes the maintainer-accepted issue [#9189](https://github.com/vllm-project/semantic-router/issues/9189) (<code>wg/mom-routing</code>), with a behavioral test for each half that fails on the unfixed code and passes with the fix.</sub>
+**Bug reports** (accepted by maintainers)
+
+| Issue | Summary | Linked fix PRs |
+| --- | --- | --- |
+| [#9189](https://github.com/vllm-project/semantic-router/issues/9189) | A response-cache hit adds the original provider charge to the session again and refreshes provider affinity. | [#9236](https://github.com/vllm-project/semantic-router/pull/9236) |
+| [#9251](https://github.com/vllm-project/semantic-router/issues/9251) | Two-pass structured output drops provider-reported charges from the combined response. | [#9281](https://github.com/vllm-project/semantic-router/pull/9281) |
+| [#9252](https://github.com/vllm-project/semantic-router/issues/9252) | The CLI rejects a `+3s` provider timeout that the Go router accepts. | [#9275](https://github.com/vllm-project/semantic-router/pull/9275), [#9280](https://github.com/vllm-project/semantic-router/pull/9280) |
 
 </details>
 
