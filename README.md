@@ -7,8 +7,8 @@
 
 **I work on the reliability layer: the part of a system that is expensive to get wrong.** By day that is payments and settlement. In open source it is how large-scale LLM inference is routed, scaled, and kept healthy on Kubernetes. I go looking for the bugs that actually bite, reproduce them on a real cluster, and land the fix in the project that owns it.
 
-**vLLM AIBrix:** 7 pull requests merged &middot; 8 bugs reproduced and accepted by the maintainers, 3 of them flagged P1 &middot; 1 more fix in review.
-**vLLM semantic-router:** a fix in review ([#9236](https://github.com/vllm-project/semantic-router/pull/9236)) for session accounting on response-cache hits, with before-and-after tests that fail on the unfixed code.
+**vLLM AIBrix:** 7 pull requests merged &middot; 8 bug reports, 6 accepted by maintainers &middot; 1 fix in review.
+**vLLM semantic-router:** 1 pull request merged &middot; 1 fix in review &middot; 4 bug reports, 2 accepted by maintainers.
 
 <p>
   <a href="https://www.linkedin.com/in/manibajpai/">LinkedIn</a>&nbsp; &middot; &nbsp;<a href="https://x.com/mBinCrypto">X / Twitter</a>&nbsp; &middot; &nbsp;<a href="mailto:manicode22@gmail.com">Email</a>
@@ -42,18 +42,22 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 [#3585](https://github.com/vllm-project/aibrix/issues/3585), fixed in [#3593](https://github.com/vllm-project/aibrix/pull/3593) (merged), rated **P1**. The PodAutoscaler scraped every matched pod one after another under a single ten-second reconcile budget, with no readiness filter and an HTTP client that retries with backoff. A single blackholed or hung pod could burn the whole budget before any healthy pod was read, so the pass collected no metrics and applied no scaling, precisely during the scale-ups and incidents when scaling matters most. The fix scrapes ready pods concurrently under a shorter collection deadline, so the healthy pods are always read, and holds scale-down only when a ready pod's sample is genuinely dropped rather than merely answered with an error. I reproduced it on a kind cluster with healthy pods beside blackholed ones: on `main` the collector spent the full budget and read as few as zero of six healthy pods per pass, while the fixed build read all six every pass and kept scaling. The change was reviewed as AI-assisted, so I attached the cluster measurements before it was merged.
 
+### A cached response could count the original provider charge twice
+
+[Peterren](https://github.com/Peterren) reported this in [#9189](https://github.com/vllm-project/semantic-router/issues/9189). My fix in [#9236](https://github.com/vllm-project/semantic-router/pull/9236) (merged) makes response-cache hits cost-neutral for the routing session and preserves the last provider model associated with the prompt-cache key. Regression tests cover both behaviors.
+
 ---
 
 ## In review now
 
-- **semantic-router response-cache accounting** ([#9189](https://github.com/vllm-project/semantic-router/issues/9189), reported by [Peterren](https://github.com/Peterren), with my fix in [#9236](https://github.com/vllm-project/semantic-router/pull/9236)). On a response-cache hit the router re-charged the routing session with the cached call's original cost and refreshed provider cache affinity toward a model that only answered from cache, biasing later model selection. The fix records the hit as cost-neutral and leaves affinity on the last real call. Each half ships with a behavioral test that fails on the unfixed code and passes with the fix.
+- **Semantic Router log-spool shutdown** ([#5428](https://github.com/vllm-project/semantic-router/issues/5428), reported by [skygunner](https://github.com/skygunner)). I adapted skygunner's patch for current main in [#9285](https://github.com/vllm-project/semantic-router/pull/9285) and verified the Linux cases for stopping a service and cleaning up its spool after relay failure.
 - **RoleSet stale-role sweep** ([#3587](https://github.com/vllm-project/aibrix/issues/3587) to [#3596](https://github.com/vllm-project/aibrix/pull/3596)). Removing a role from a StormService on the in-place path leaves the old role's pods running until the whole service is deleted. The fix sweeps the pods and PodSets whose role is no longer in the spec, through the same drain path as scale-in.
 
 ---
 
 ## How I work
 
-- **Reproduce on a real cluster first.** Every bug above has a kind reproduction and a failing test before any fix is written.
+- **Reproduce the failure before fixing it.** I use a local Kubernetes cluster for controller behavior and focused tests for protocol and process behavior.
 - **Measure, do not estimate.** The pod counts and the timing numbers come from runs, not from reading the code.
 - **Say what a result does not prove.** My reports carry their own severity and limits: "wasted capacity while the service lives, not a permanent leak"; "it bites when unreachable pods dominate, not every pass".
 - **Send it upstream.** Every fix lives in the project that owns the bug and is reviewed by that project's maintainers.
@@ -61,7 +65,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 ---
 
 <details>
-<summary><b>All AIBrix work: 7 merged, 1 in review, 8 accepted bugs</b></summary>
+<summary><b>All AIBrix work: 7 merged, 1 in review, 8 bug reports</b></summary>
 
 <br/>
 
@@ -78,7 +82,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 | [#3595](https://github.com/vllm-project/aibrix/pull/3595): key PD load trackers by a unique id, not the client `traceparent` | ![](https://img.shields.io/github/pulls/detail/state/vllm-project/aibrix/3595?style=flat-square&label=) |
 | [#3596](https://github.com/vllm-project/aibrix/pull/3596): sweep the pods and podsets of a role removed from a RoleSet | ![](https://img.shields.io/github/pulls/detail/state/vllm-project/aibrix/3596?style=flat-square&label=) |
 
-**Reported bugs**, each reproduced on a cluster and accepted (`triage/accepted`) by a maintainer
+**Reported bugs**
 
 | Issue | Summary | Priority | Status |
 | --- | --- | --- | --- |
@@ -96,7 +100,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 </details>
 
 <details>
-<summary><b>vLLM semantic-router work: 2 accepted bug reports</b></summary>
+<summary><b>vLLM semantic-router work: 4 bug reports, 2 accepted</b></summary>
 
 <br/>
 
@@ -105,13 +109,16 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 | Pull request | State |
 | --- | --- |
 | [#9236](https://github.com/vllm-project/semantic-router/pull/9236): stop a response-cache hit re-charging the session and refreshing provider affinity | ![](https://img.shields.io/github/pulls/detail/state/vllm-project/semantic-router/9236?style=flat-square&label=) |
+| [#9285](https://github.com/vllm-project/semantic-router/pull/9285): bound log-spool shutdown after relay failure | ![](https://img.shields.io/github/pulls/detail/state/vllm-project/semantic-router/9285?style=flat-square&label=) |
 
-**Bug reports** (accepted by maintainers)
+**Bug reports I filed**
 
-| Issue | Summary | Linked fix PRs |
-| --- | --- | --- |
-| [#9251](https://github.com/vllm-project/semantic-router/issues/9251) | Two-pass structured output drops provider-reported charges from the combined response. | [#9281](https://github.com/vllm-project/semantic-router/pull/9281) |
-| [#9252](https://github.com/vllm-project/semantic-router/issues/9252) | The CLI rejects a `+3s` provider timeout that the Go router accepts. | [#9275](https://github.com/vllm-project/semantic-router/pull/9275), [#9280](https://github.com/vllm-project/semantic-router/pull/9280) |
+| Issue | Summary | Status | Linked fix PRs |
+| --- | --- | --- | --- |
+| [#9251](https://github.com/vllm-project/semantic-router/issues/9251) | Two-pass structured output drops provider-reported charges from the combined response. | Accepted | [#9281](https://github.com/vllm-project/semantic-router/pull/9281) |
+| [#9252](https://github.com/vllm-project/semantic-router/issues/9252) | The CLI rejects a `+3s` provider timeout that the Go router accepts. | Accepted | [#9275](https://github.com/vllm-project/semantic-router/pull/9275), [#9280](https://github.com/vllm-project/semantic-router/pull/9280) |
+| [#9286](https://github.com/vllm-project/semantic-router/issues/9286) | A shared YAML anchor turns a decision's numeric priority into a string in the CLI. | Awaiting triage | |
+| [#9287](https://github.com/vllm-project/semantic-router/issues/9287) | Response-cache hits add lookup time to the model-completion latency histogram. | Awaiting triage | |
 
 </details>
 
