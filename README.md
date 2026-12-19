@@ -141,12 +141,12 @@ I adapted skygunner's patch and verified in Docker that the wrapper exits after 
 | Project | Issue | Summary | Status |
 | --- | --- | --- | --- |
 | OpenVINO GenAI | [#5356](https://github.com/openvinotoolkit/openvino.genai/issues/5356) | The embedding benchmark crashes on JSONL image or video lists. | Open · [Draft fix #5360](https://github.com/openvinotoolkit/openvino.genai/pull/5360) by [anujbolewar](https://github.com/anujbolewar) |
-| OpenVINO GenAI | [#5357](https://github.com/openvinotoolkit/openvino.genai/issues/5357) | The Optimum video benchmark saves one video and crashes at batch size 2. | Open |
-| LMCache | [#7631](https://github.com/LMCache/LMCache/issues/7631) | The engine benchmark counts prematurely ended SSE responses as successful. | Open |
+| OpenVINO GenAI | [#5357](https://github.com/openvinotoolkit/openvino.genai/issues/5357) | The Optimum video benchmark saves one video and crashes at batch size 2. | Open · [My draft fix #5361](https://github.com/openvinotoolkit/openvino.genai/pull/5361), verified on CPU with batch sizes 1 and 2 |
+| LMCache | [#7631](https://github.com/LMCache/LMCache/issues/7631) | The engine benchmark counts prematurely ended SSE responses as successful. | Open · [Independently reproduced](https://github.com/LMCache/LMCache/issues/7631#issuecomment-7863824603) |
 | GitNexus | [#4188](https://github.com/abhigyanpatwari/GitNexus/issues/4188) | Same-name nested types can collapse into a single graph node. | Fixed in [#4202](https://github.com/abhigyanpatwari/GitNexus/pull/4202) by [DevChiniwala](https://github.com/DevChiniwala) |
 
 - **llm-d-router.** I filed and reproduced a flow-control bug where a late scale-to-zero causes the router to return 429 for a queued request that should receive 503. The issue is assigned to me and awaiting triage. [Issue #4626](https://github.com/llm-d/llm-d-router/issues/4626) · [Related PR #3922](https://github.com/llm-d/llm-d-router/pull/3922)
-- **llm-d observability.** I used `promtool` to confirm that the inference-cost installer's kube-state-metrics check passes when the matching metric comes from OpenCost. I proposed a live reproduction and a regression test. [Issue #3344](https://github.com/llm-d/llm-d/issues/3344)
+- **llm-d observability.** I used `promtool` to confirm that the inference-cost installer's kube-state-metrics check passes when the matching metric comes from OpenCost. My draft updates the check and recipe to describe the metric Prometheus actually observed. The DCO and signed-commit checks passed. [Issue #3344](https://github.com/llm-d/llm-d/issues/3344) · [Draft PR #3364](https://github.com/llm-d/llm-d/pull/3364)
 - **KServe documentation.** I proposed filling the upgrade guide's gap for llm-d migrations in KServe v0.18–v0.20, with a checklist for operators. [Issue #731](https://github.com/kserve/website/issues/731)
 
 </details>
