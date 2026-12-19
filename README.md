@@ -7,8 +7,8 @@
 
 **I work on the reliability layer: the part of a system that is expensive to get wrong.** By day that is payments and settlement. In open source it is how large-scale LLM inference is routed, scaled, and kept healthy on Kubernetes. I go looking for the bugs that actually bite, reproduce them on a real cluster, and land the fix in the project that owns it.
 
-**vLLM AIBrix:** 7 pull requests merged &middot; 8 bug reports, 6 accepted by maintainers &middot; 1 fix open.
-**vLLM Semantic Router:** 1 pull request merged &middot; 2 fixes open &middot; 4 bug reports, all accepted by maintainers.
+**vLLM AIBrix:** 7 pull requests merged &middot; 11 bug reports, 9 accepted by maintainers &middot; 1 fix open.
+**vLLM Semantic Router:** 2 pull requests merged &middot; 1 fix open &middot; 4 bug reports, all accepted by maintainers.
 
 <p>
   <a href="https://www.linkedin.com/in/manibajpai/">LinkedIn</a>&nbsp; &middot; &nbsp;<a href="https://x.com/mBinCrypto">X / Twitter</a>&nbsp; &middot; &nbsp;<a href="mailto:manicode22@gmail.com">Email</a>
@@ -20,7 +20,7 @@
 
 By day I build payments and settlement at **WeSee** (Node.js, TypeScript, PostgreSQL), and before that at **GlueX Protocol**. That work is idempotency, row locking, retries with dead-lettering, reconciliation, and the race conditions that only surface under real concurrency.
 
-In open source I work on **vLLM AIBrix**, a Kubernetes-native control plane for serving open-source LLMs at scale: the gateway that routes requests, the autoscaler that sizes the fleet, and the controllers that roll it out. What follows is a sample told in full, because a one-line table does not show what a bug actually was.
+In open source I work on **vLLM AIBrix**, a Kubernetes-native control plane for serving open-source LLMs at scale: the gateway that routes requests, the autoscaler that sizes the fleet, and the controllers that roll it out. I also contribute to **vLLM Semantic Router** and investigate benchmark correctness in **OpenVINO GenAI** and **LMCache**.
 
 ---
 
@@ -46,11 +46,14 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 [Peterren](https://github.com/Peterren) reported this in [#9189](https://github.com/vllm-project/semantic-router/issues/9189). My fix in [#9236](https://github.com/vllm-project/semantic-router/pull/9236) (merged) makes response-cache hits cost-neutral for the routing session and preserves the last provider model associated with the prompt-cache key. Regression tests cover both behaviors.
 
+### A log relay failure could leave Semantic Router stuck during shutdown
+
+I adapted skygunner's patch and verified in Docker that the wrapper exits after a relay failure, gives the service time to shut down gracefully, and preserves its final log. [Issue #5428](https://github.com/vllm-project/semantic-router/issues/5428) · [Merged PR #9285](https://github.com/vllm-project/semantic-router/pull/9285)
+
 ---
 
 ## Open fixes
 
-- **Semantic Router log-spool shutdown.** I adapted skygunner's patch for relay failure and verified in Docker that the wrapper also preserves a 12-second graceful shutdown and the service's final log. The PR has two approvals and passed its CI gate. [Issue #5428](https://github.com/vllm-project/semantic-router/issues/5428) · [PR #9285](https://github.com/vllm-project/semantic-router/pull/9285)
 - **Semantic Router YAML anchors.** The CLI rejected a numeric decision priority when it shared an anchor with a context token count. My fix preserves the numeric priority and existing string aliases. I tested both anchor directions on Linux and macOS and checked them against the Go router loader. The PR passed its CI gate and is awaiting review. [Issue #9286](https://github.com/vllm-project/semantic-router/issues/9286) · [PR #9378](https://github.com/vllm-project/semantic-router/pull/9378)
 - **RoleSet stale-role sweep.** Removing a role from a StormService on the in-place path leaves the old role's pods running until the whole service is deleted. The fix sweeps the pods and PodSets whose role is no longer in the spec, through the same drain path as scale-in. The PR is open and marked `needs-information`. [Issue #3587](https://github.com/vllm-project/aibrix/issues/3587) · [PR #3596](https://github.com/vllm-project/aibrix/pull/3596)
 
@@ -66,7 +69,7 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 ---
 
 <details>
-<summary><b>AIBrix work &middot; 7 merged, 1 open, 8 bug reports</b></summary>
+<summary><b>AIBrix work &middot; 7 merged, 1 open, 11 bug reports</b></summary>
 
 <br/>
 
@@ -96,6 +99,9 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 | [#3587](https://github.com/vllm-project/aibrix/issues/3587) | Removing a role (Pooled / InPlaceUpdate) leaks the old role's pods | P2 | Fix open, needs information |
 | [#3565](https://github.com/vllm-project/aibrix/issues/3565) | Standalone model-adapter overlay crash-loops on a renamed webhook | P2 | Closed as not planned |
 | [#3566](https://github.com/vllm-project/aibrix/issues/3566) | Standalone overlays route to each other's pods via a shared selector | P2 | Closed as not planned |
+| [#3530](https://github.com/vllm-project/aibrix/issues/3530) | Controller manager crashes when controller selection omits an API group | — | Fixed in [#3540](https://github.com/vllm-project/aibrix/pull/3540) |
+| [#3554](https://github.com/vllm-project/aibrix/issues/3554) | Standalone autoscaler cannot scale StormService because its API group is missing | — | Fixed in [#3558](https://github.com/vllm-project/aibrix/pull/3558) by [Paramveersingh-S](https://github.com/Paramveersingh-S) |
+| [#3675](https://github.com/vllm-project/aibrix/issues/3675) | RoleSet scale-in picks an arbitrary pod when candidates share a creation timestamp | — | Closed with a maintainer-confirmed workaround |
 
 <sub>Priority suggested by an AIBrix maintainer at triage. <b>Fixed</b> indicates a merged fix.</sub>
 
@@ -129,6 +135,15 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 <summary><b>Other open source</b></summary>
 
 <br/>
+
+**Bug reports I filed**
+
+| Project | Issue | Summary | Status |
+| --- | --- | --- | --- |
+| OpenVINO GenAI | [#5356](https://github.com/openvinotoolkit/openvino.genai/issues/5356) | The embedding benchmark crashes on JSONL image or video lists. | Open · [Draft fix #5360](https://github.com/openvinotoolkit/openvino.genai/pull/5360) by [anujbolewar](https://github.com/anujbolewar) |
+| OpenVINO GenAI | [#5357](https://github.com/openvinotoolkit/openvino.genai/issues/5357) | The Optimum video benchmark saves one video and crashes at batch size 2. | Open |
+| LMCache | [#7631](https://github.com/LMCache/LMCache/issues/7631) | The engine benchmark counts prematurely ended SSE responses as successful. | Open |
+| GitNexus | [#4188](https://github.com/abhigyanpatwari/GitNexus/issues/4188) | Same-name nested types can collapse into a single graph node. | Fixed in [#4202](https://github.com/abhigyanpatwari/GitNexus/pull/4202) by [DevChiniwala](https://github.com/DevChiniwala) |
 
 - **llm-d-router.** I filed and reproduced a flow-control bug where a late scale-to-zero causes the router to return 429 for a queued request that should receive 503. The issue is assigned to me and awaiting triage. [Issue #4626](https://github.com/llm-d/llm-d-router/issues/4626) · [Related PR #3922](https://github.com/llm-d/llm-d-router/pull/3922)
 - **llm-d observability.** I used `promtool` to confirm that the inference-cost installer's kube-state-metrics check passes when the matching metric comes from OpenCost. I proposed a live reproduction and a regression test. [Issue #3344](https://github.com/llm-d/llm-d/issues/3344)
