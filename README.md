@@ -8,7 +8,9 @@
 **I work on the reliability layer: the part of a system that is expensive to get wrong.** By day that is payments and settlement. In open source it is how large-scale LLM inference is routed, scaled, and kept healthy on Kubernetes. I go looking for the bugs that actually bite, reproduce them on a real cluster, and land the fix in the project that owns it.
 
 **vLLM AIBrix:** 7 pull requests merged &middot; 11 bug reports, 9 accepted by maintainers &middot; 1 fix open.
-**vLLM Semantic Router:** 2 pull requests merged &middot; 1 fix open &middot; 4 bug reports, all accepted by maintainers.
+**vLLM Semantic Router:** 3 pull requests merged &middot; 4 bug reports, all fixed.
+**Dreamshift:** 4 pull requests merged &middot; 5 bug reports, all fixed.
+**Supermemory:** 4 bug reports &middot; 4 fixes in review.
 
 <p>
   <a href="https://www.linkedin.com/in/manibajpai/">LinkedIn</a>&nbsp; &middot; &nbsp;<a href="https://x.com/mBinCrypto">X / Twitter</a>&nbsp; &middot; &nbsp;<a href="mailto:manicode22@gmail.com">Email</a>
@@ -20,7 +22,7 @@
 
 By day I build payments and settlement at **WeSee** (Node.js, TypeScript, PostgreSQL), and before that at **GlueX Protocol**. That work is idempotency, row locking, retries with dead-lettering, reconciliation, and the race conditions that only surface under real concurrency.
 
-I started contributing to inference infrastructure through **vLLM AIBrix**, working on the Kubernetes controllers, autoscaler, and gateway. In **vLLM Semantic Router**, I moved into CLI configuration, response caching, and service shutdown. I've since worked on benchmark correctness in **OpenVINO GenAI** and **LMCache**, inference-cost validation in **llm-d**, and reported bugs and submitted fixes in **Dreamshift** and **Supermemory**.
+I started contributing to inference infrastructure through **vLLM AIBrix**, working on the Kubernetes controllers, autoscaler, and gateway. In **vLLM Semantic Router**, I moved into CLI configuration, response caching, and service shutdown. I've since worked on benchmark correctness in **OpenVINO GenAI** and **LMCache**, inference-cost validation in **llm-d**, and reported bugs and submitted fixes in **Dreamshift**, **Supermemory**, and **Haystack**.
 
 ---
 
@@ -50,11 +52,26 @@ Reported in [#3586](https://github.com/vllm-project/aibrix/issues/3586), fixed i
 
 I adapted skygunner's patch and verified in Docker that the wrapper exits after a relay failure, gives the service time to shut down gracefully, and preserves its final log. [Issue #5428](https://github.com/vllm-project/semantic-router/issues/5428) · [Merged PR #9285](https://github.com/vllm-project/semantic-router/pull/9285)
 
+### A shared YAML anchor turned a numeric config field into a string
+
+I reported this in [#9286](https://github.com/vllm-project/semantic-router/issues/9286) and fixed it in [#9378](https://github.com/vllm-project/semantic-router/pull/9378) (merged). The CLI rejected numeric fields that shared an anchor with a context token count. The fix preserves types for fields such as decision priority, tier, and listener port, while keeping existing string aliases compatible. I verified the regression fixtures with both the CLI and the Go config loader.
+
+---
+
+## Dreamshift
+
+[Dreamshift](https://github.com/dreamshiftdev/dreamshift) runs background AI agents that work through scheduled jobs and goals using your own tools and logins. My work there is in the scheduler and the Bot runtime: the code that decides when a job runs and what survives a change of state. **5 bug reports, all fixed &middot; 4 pull requests merged.**
+
+- **Nightly care came back at the wrong time.** Turning Nightly care back on sent a missed run to a hardcoded 03:30 instead of the job's own schedule and time zone. [Issue #5747](https://github.com/dreamshiftdev/dreamshift/issues/5747) · [Merged PR #5753](https://github.com/dreamshiftdev/dreamshift/pull/5753)
+- **A site report could be lost during a send.** A report ticked while a send was waiting was overwritten when that send finished, so it never went out. The fix keeps it queued for the next send. [Issue #5748](https://github.com/dreamshiftdev/dreamshift/issues/5748) · [Merged PR #5754](https://github.com/dreamshiftdev/dreamshift/pull/5754)
+- **A Bot's `unschedule` tool removed its goal checks.** Goal checks were treated as ordinary routines, so unscheduling a Bot's routines also deleted the checks that wake it to work toward its goal. Merged after a maintainer behavior decision. [Issue #5749](https://github.com/dreamshiftdev/dreamshift/issues/5749) · [Merged PR #5755](https://github.com/dreamshiftdev/dreamshift/pull/5755)
+- **A flaky test knocked a fix out of the merge queue.** The browser-tabs test waited a fixed 1.3 s for a 1 s debounced save and failed under load. I replaced the sleep with a condition wait and proved it with a preload that delays only that one timer. [Merged PR #6293](https://github.com/dreamshiftdev/dreamshift/pull/6293)
+- Two more of my reports were fixed by [onatozmenn](https://github.com/onatozmenn): moving a paused job into a Bot ran it at once ([#5444](https://github.com/dreamshiftdev/dreamshift/issues/5444), fixed in [#5502](https://github.com/dreamshiftdev/dreamshift/pull/5502)), and the Bot tests started real agent sessions on the developer's own account and home directory ([#5458](https://github.com/dreamshiftdev/dreamshift/issues/5458), fixed in [#5505](https://github.com/dreamshiftdev/dreamshift/pull/5505)).
+
 ---
 
 ## Open fixes
 
-- **Semantic Router YAML anchors.** The CLI rejected numeric fields that shared an anchor with a context token count. My fix preserves types for fields such as decision priority, tier, and listener port, while keeping existing string aliases compatible. I verified the regression fixtures with the CLI and the Go config loader. The PR has reviewer approvals, with a follow-up discussion open about skipping the schema walk when a count has no shared alias. [Issue #9286](https://github.com/vllm-project/semantic-router/issues/9286) · [PR #9378](https://github.com/vllm-project/semantic-router/pull/9378) · [Review thread](https://github.com/vllm-project/semantic-router/pull/9378#discussion_r4992191032)
 - **RoleSet stale-role sweep.** Removing a role from a StormService on the in-place path leaves the old role's pods running until the whole service is deleted. The fix sweeps the pods and PodSets whose role is no longer in the spec, through the same drain path as scale-in. The PR is open with the `triage/needs-information` label. [Issue #3587](https://github.com/vllm-project/aibrix/issues/3587) · [PR #3596](https://github.com/vllm-project/aibrix/pull/3596)
 
 ---
@@ -108,7 +125,7 @@ I adapted skygunner's patch and verified in Docker that the wrapper exits after 
 </details>
 
 <details>
-<summary><b>vLLM Semantic Router work &middot; 4 accepted bug reports</b></summary>
+<summary><b>vLLM Semantic Router work &middot; 3 merged, 4 bug reports, all fixed</b></summary>
 
 <br/>
 
@@ -124,10 +141,10 @@ I adapted skygunner's patch and verified in Docker that the wrapper exits after 
 
 | Issue | Summary | Status | Linked fix PRs |
 | --- | --- | --- | --- |
-| [#9251](https://github.com/vllm-project/semantic-router/issues/9251) | Two-pass structured output drops provider-reported charges from the combined response. | Accepted, fix open | [#9281](https://github.com/vllm-project/semantic-router/pull/9281) |
-| [#9252](https://github.com/vllm-project/semantic-router/issues/9252) | The CLI rejects a `+3s` provider timeout that the Go router accepts. | Fixed | [#9275](https://github.com/vllm-project/semantic-router/pull/9275) by [KimGLee](https://github.com/KimGLee) (merged), [#9280](https://github.com/vllm-project/semantic-router/pull/9280) (open) |
-| [#9286](https://github.com/vllm-project/semantic-router/issues/9286) | A shared YAML anchor turns a decision's numeric priority into a string in the CLI. | Accepted, my fix open with approvals and one unresolved review thread | [#9378](https://github.com/vllm-project/semantic-router/pull/9378) |
-| [#9287](https://github.com/vllm-project/semantic-router/issues/9287) | Response-cache hits add lookup time to the model-completion latency histogram. | Accepted, fix open | [#9348](https://github.com/vllm-project/semantic-router/pull/9348) by [shivasathishs-rp](https://github.com/shivasathishs-rp) |
+| [#9251](https://github.com/vllm-project/semantic-router/issues/9251) | Two-pass structured output drops provider-reported charges from the combined response. | Fixed | [#9281](https://github.com/vllm-project/semantic-router/pull/9281) by [pgqihere](https://github.com/pgqihere) (merged) |
+| [#9252](https://github.com/vllm-project/semantic-router/issues/9252) | The CLI rejects a `+3s` provider timeout that the Go router accepts. | Fixed | [#9275](https://github.com/vllm-project/semantic-router/pull/9275) by [KimGLee](https://github.com/KimGLee) (merged) |
+| [#9286](https://github.com/vllm-project/semantic-router/issues/9286) | A shared YAML anchor turns a decision's numeric priority into a string in the CLI. | Fixed | My [#9378](https://github.com/vllm-project/semantic-router/pull/9378) (merged) |
+| [#9287](https://github.com/vllm-project/semantic-router/issues/9287) | Response-cache hits add lookup time to the model-completion latency histogram. | Fixed | [#9348](https://github.com/vllm-project/semantic-router/pull/9348) by [shivasathishs-rp](https://github.com/shivasathishs-rp) (merged) |
 
 </details>
 
@@ -144,20 +161,17 @@ I adapted skygunner's patch and verified in Docker that the wrapper exits after 
 | OpenVINO GenAI | [#5357](https://github.com/openvinotoolkit/openvino.genai/issues/5357) | The Optimum video benchmark saves one video and crashes at batch size 2. | Open · [My draft fix #5361](https://github.com/openvinotoolkit/openvino.genai/pull/5361), verified on CPU with batch sizes 1 and 2 |
 | LMCache | [#7631](https://github.com/LMCache/LMCache/issues/7631) | The engine benchmark counts prematurely ended SSE responses as successful. | Open · [Independently reproduced](https://github.com/LMCache/LMCache/issues/7631#issuecomment-7863824603) |
 | GitNexus | [#4188](https://github.com/abhigyanpatwari/GitNexus/issues/4188) | Same-name nested types can collapse into a single graph node. | Fixed in [#4202](https://github.com/abhigyanpatwari/GitNexus/pull/4202) by [DevChiniwala](https://github.com/DevChiniwala) |
-| Dreamshift | [#5444](https://github.com/dreamshiftdev/dreamshift/issues/5444) | Moving a paused job into a bot runs it immediately. | Fixed in [#5502](https://github.com/dreamshiftdev/dreamshift/pull/5502) by [onatozmenn](https://github.com/onatozmenn) |
-| Dreamshift | [#5458](https://github.com/dreamshiftdev/dreamshift/issues/5458) | Bot tests start real Claude Code sessions with the developer's local account and home directory. | Fixed in [#5505](https://github.com/dreamshiftdev/dreamshift/pull/5505) by [onatozmenn](https://github.com/onatozmenn) |
+| Supermemory | [#2022](https://github.com/supermemoryai/supermemory/issues/2022), [#2023](https://github.com/supermemoryai/supermemory/issues/2023), [#2024](https://github.com/supermemoryai/supermemory/issues/2024), [#2025](https://github.com/supermemoryai/supermemory/issues/2025) | MCP server: hidden validation errors, pagination hints that drop the limit, and mislabeled document IDs. | Open · my fixes below |
+| Haystack | [#14370](https://github.com/deepset-ai/haystack/issues/14370) | `XLSXToDocument` drops the destination of links to another sheet in the same workbook. | Closed by the maintainer as out of scope for the converter |
 
-**Open upstream PRs**
+**Upstream pull requests** (badges track live state)
 
-| Project | Change | PR |
-| --- | --- | --- |
-| Dreamshift | Schedule a missed nightly care run using the job's configured time. | [#5753](https://github.com/dreamshiftdev/dreamshift/pull/5753) |
-| Dreamshift | Keep a site report scheduled when a previous send is waiting. | [#5754](https://github.com/dreamshiftdev/dreamshift/pull/5754) |
-| Dreamshift | Preserve goal checks when a bot unschedules a routine. | [#5755](https://github.com/dreamshiftdev/dreamshift/pull/5755) |
-| Supermemory | Carry the page limit into MCP pagination hints. | [#2027](https://github.com/supermemoryai/supermemory/pull/2027) |
-| Supermemory | Label the guided-save response ID as a document ID. | [#2028](https://github.com/supermemoryai/supermemory/pull/2028) |
-| Supermemory | Surface validation and connectivity errors from the MCP API. | [#2029](https://github.com/supermemoryai/supermemory/pull/2029) |
-| Supermemory | Correct the documented IDs returned by `list_memories`. | [#2030](https://github.com/supermemoryai/supermemory/pull/2030) |
+| Project | Change | PR | State |
+| --- | --- | --- | --- |
+| Supermemory | Carry the page limit into MCP pagination hints. | [#2027](https://github.com/supermemoryai/supermemory/pull/2027) | ![](https://img.shields.io/github/pulls/detail/state/supermemoryai/supermemory/2027?style=flat-square&label=) |
+| Supermemory | Label the guided-save response ID as a document ID. | [#2028](https://github.com/supermemoryai/supermemory/pull/2028) | ![](https://img.shields.io/github/pulls/detail/state/supermemoryai/supermemory/2028?style=flat-square&label=) |
+| Supermemory | Surface validation and connectivity errors from the MCP API. | [#2029](https://github.com/supermemoryai/supermemory/pull/2029) | ![](https://img.shields.io/github/pulls/detail/state/supermemoryai/supermemory/2029?style=flat-square&label=) |
+| Supermemory | Correct the documented IDs returned by `list_memories`. | [#2030](https://github.com/supermemoryai/supermemory/pull/2030) | ![](https://img.shields.io/github/pulls/detail/state/supermemoryai/supermemory/2030?style=flat-square&label=) |
 
 - **llm-d-router.** I filed and reproduced a flow-control bug where a late scale-to-zero causes the router to return 429 for a queued request that should receive 503. The issue is assigned to me and awaiting triage. [Issue #4626](https://github.com/llm-d/llm-d-router/issues/4626) · [Related PR #3922](https://github.com/llm-d/llm-d-router/pull/3922)
 - **llm-d observability.** I used `promtool` to confirm that the inference-cost installer's kube-state-metrics check passes when the matching metric comes from OpenCost. My draft updates the check and recipe to describe the metric Prometheus actually observed. The DCO and signed-commit checks passed. [Issue #3344](https://github.com/llm-d/llm-d/issues/3344) · [Draft PR #3364](https://github.com/llm-d/llm-d/pull/3364)
