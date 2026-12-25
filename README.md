@@ -7,7 +7,7 @@
 
 **I work on the reliability layer: the part of a system that is expensive to get wrong.** By day that is payments and settlement. In open source it is how large-scale LLM inference is routed, scaled, and kept healthy on Kubernetes. I go looking for the bugs that actually bite, reproduce them on a real cluster, and land the fix in the project that owns it.
 
-**vLLM AIBrix:** 7 pull requests merged &middot; 13 bug reports, 9 accepted by maintainers &middot; 1 fix open.
+**vLLM AIBrix:** 7 pull requests merged &middot; 13 bug reports, 10 accepted by maintainers &middot; 1 fix open.
 **vLLM Semantic Router:** 3 pull requests merged &middot; 6 bug reports: 4 fixed, 2 accepted with my fixes in review.
 **llm-d:** 2 pull requests in review.
 **Dreamshift:** 4 pull requests merged &middot; 5 bug reports, all fixed.
@@ -73,9 +73,9 @@ I reported this in [#9286](https://github.com/vllm-project/semantic-router/issue
 
 ## Open fixes
 
-- **Semantic Router: the CLI and the Router read plain numbers differently.** `vllm-sr config validate` rejected `bm25_threshold: 1e-1`, which the Router loads as 0.1, and accepted `fuzzy_threshold: 1:22`, which the Router refuses to load. The fix types every number, integer and boolean field the way the Router does. Accepted and assigned to me. [Issue #9910](https://github.com/vllm-project/semantic-router/issues/9910) · [PR #9913](https://github.com/vllm-project/semantic-router/pull/9913)
-- **Semantic Router: `keywords: [y, n]` silently became `["true", "false"]`.** The Router retypes plain scalars in string fields, so a keyword rule would match different words than the file says. As agreed with the maintainer, `config validate` now warns on each such value with its path and the value the Router will use. [Issue #9909](https://github.com/vllm-project/semantic-router/issues/9909) · [PR #9915](https://github.com/vllm-project/semantic-router/pull/9915)
-- **llm-d-router: revision affinity for completions and generate requests.** These prompts carry no turn boundary, so they fell back to a random revision draw during a rollout. An opt-in `promptPrefix` setting keys them on the start of the prompt, scoped in an issue assigned to me; about 40 ns overhead when it is off. CI is green. [Issue #3754](https://github.com/llm-d/llm-d-router/issues/3754) · [PR #5995](https://github.com/llm-d/llm-d-router/pull/5995)
+- **Semantic Router: the CLI and the Router read plain numbers differently.** `vllm-sr config validate` rejected `bm25_threshold: 1e-1`, which the Router loads as 0.1, and accepted `fuzzy_threshold: 1:22`, which the Router refuses to load. The fix types every number, integer and boolean field the way the Router does. Accepted and assigned to me; the PR is approved by two reviewers and waiting on a code owner. [Issue #9910](https://github.com/vllm-project/semantic-router/issues/9910) · [PR #9913](https://github.com/vllm-project/semantic-router/pull/9913)
+- **Semantic Router: `keywords: [y, n]` silently became `["true", "false"]`.** The Router retypes plain scalars in string fields, so a keyword rule would match different words than the file says. As agreed with the maintainer, `config validate` now warns on each such value with its path and the value the Router will use. Approved and ready to merge. [Issue #9909](https://github.com/vllm-project/semantic-router/issues/9909) · [PR #9915](https://github.com/vllm-project/semantic-router/pull/9915)
+- **llm-d-router: revision affinity for completions and generate requests.** These prompts carry no turn boundary, so they fell back to a random revision draw during a rollout. An opt-in `promptPrefix` setting keys them on the start of the prompt, scoped in an issue assigned to me; about 40 ns overhead when it is off. [Issue #3754](https://github.com/llm-d/llm-d-router/issues/3754) · [PR #5995](https://github.com/llm-d/llm-d-router/pull/5995)
 - **RoleSet stale-role sweep.** Removing a role from a StormService on the in-place path leaves the old role's pods running until the whole service is deleted. The fix sweeps the pods and PodSets whose role is no longer in the spec, through the same drain path as scale-in. The PR is open with the `triage/needs-information` label. [Issue #3587](https://github.com/vllm-project/aibrix/issues/3587) · [PR #3596](https://github.com/vllm-project/aibrix/pull/3596)
 
 ---
@@ -123,7 +123,7 @@ I reported this in [#9286](https://github.com/vllm-project/semantic-router/issue
 | [#3530](https://github.com/vllm-project/aibrix/issues/3530) | Controller manager crashes when controller selection omits an API group | — | Fixed in [#3540](https://github.com/vllm-project/aibrix/pull/3540) |
 | [#3554](https://github.com/vllm-project/aibrix/issues/3554) | Standalone autoscaler cannot scale StormService because its API group is missing | — | Fixed in [#3558](https://github.com/vllm-project/aibrix/pull/3558) by [Paramveersingh-S](https://github.com/Paramveersingh-S) |
 | [#3675](https://github.com/vllm-project/aibrix/issues/3675) | RoleSet scale-in picks an arbitrary pod when candidates share a creation timestamp | — | Closed with a maintainer-confirmed workaround |
-| [#4002](https://github.com/vllm-project/aibrix/issues/4002) | prefix-cache-preble: a node split and the background pod sync can crash the gateway with a concurrent map write | — | Open, awaiting triage |
+| [#4002](https://github.com/vllm-project/aibrix/issues/4002) | prefix-cache-preble: a node split and the background pod sync can crash the gateway with a concurrent map write | — | Accepted, assigned to me, fix in progress |
 | [#4001](https://github.com/vllm-project/aibrix/issues/4001) | ModelAdapter retry backoff never applies when the pod name is 48 characters or longer | — | Open, awaiting triage |
 
 <sub>Priority suggested by an AIBrix maintainer at triage. <b>Fixed</b> indicates a merged fix.</sub>
@@ -153,8 +153,8 @@ I reported this in [#9286](https://github.com/vllm-project/semantic-router/issue
 | [#9252](https://github.com/vllm-project/semantic-router/issues/9252) | The CLI rejects a `+3s` provider timeout that the Go router accepts. | Fixed | [#9275](https://github.com/vllm-project/semantic-router/pull/9275) by [KimGLee](https://github.com/KimGLee) (merged) |
 | [#9286](https://github.com/vllm-project/semantic-router/issues/9286) | A shared YAML anchor turns a decision's numeric priority into a string in the CLI. | Fixed | My [#9378](https://github.com/vllm-project/semantic-router/pull/9378) (merged) |
 | [#9287](https://github.com/vllm-project/semantic-router/issues/9287) | Response-cache hits add lookup time to the model-completion latency histogram. | Fixed | [#9348](https://github.com/vllm-project/semantic-router/pull/9348) by [shivasathishs-rp](https://github.com/shivasathishs-rp) (merged) |
-| [#9909](https://github.com/vllm-project/semantic-router/issues/9909) | The Router turns plain keywords such as `y` and `n` into `"true"` and `"false"`. | Accepted, assigned to me | My [#9915](https://github.com/vllm-project/semantic-router/pull/9915) (in review) |
-| [#9910](https://github.com/vllm-project/semantic-router/issues/9910) | The CLI and the Router read plain numbers such as `1e-1` and `1:22` differently. | Accepted, assigned to me | My [#9913](https://github.com/vllm-project/semantic-router/pull/9913) (in review) |
+| [#9909](https://github.com/vllm-project/semantic-router/issues/9909) | The Router turns plain keywords such as `y` and `n` into `"true"` and `"false"`. | Accepted, assigned to me | My [#9915](https://github.com/vllm-project/semantic-router/pull/9915) (approved) |
+| [#9910](https://github.com/vllm-project/semantic-router/issues/9910) | The CLI and the Router read plain numbers such as `1e-1` and `1:22` differently. | Accepted, assigned to me | My [#9913](https://github.com/vllm-project/semantic-router/pull/9913) (approved, awaiting code owner) |
 
 </details>
 
